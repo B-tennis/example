@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>現地限定フォーム</title>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+</head>
+<body>
+  <h2 id="status">位置情報を確認しています...</h2>
+
+  <form id="myForm" style="display:none;">
+    <p>お名前: <input type="text" id="name" required></p>
+    <p>コメント: <input type="text" id="comment"></p>
+    <button type="submit" id="submitBtn">送信する</button>
+  </form>
+
+  <script>
+    const LIFF_ID = "2013155383-MBThkcMY";
+    const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQhoBG2BMcip3wlyIIRSgItUT-P9bjQkLqyFCdmOJrbk_QF6tMfCBsYiaBW0iAbBq9/exec";
+    const TARGET_LAT = 35.612374;
+    const TARGET_LNG = 139.384704;
+    const ALLOWED_RADIUS_M = 200;
+
+    let currentCoords = null;
+    let userProfile = {};
+
+    async function main() {
+      await liff.init({ liffId: LIFF_ID });
+      if (!liff.isLoggedIn()) {
+        liff.login();
+        return;
+      }
+      userProfile = await liff.getProfile();
+      checkLocation();
+    }
+
+    function checkLocation() {
+      if (!navigator.geolocation) {
+        document.getElementById("status").textContent = "この端末では位置情報を取得できません。";
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const dist = calcDistance(TARGET_LAT, TARGET_LNG, lat, lng);
+
+          if (dist <= ALLOWED_RADIUS_M) {
+            currentCoords = { lat, lng };
+            document.getElementById("status").textContent = `エリア内を確認しました（目的地まで約${Math.round(dist)}m）`;
+            document.getElementById("myForm").style.display = "block";
+          } else {
+            document.getElementById("status").textContent = `指定エリア外のため回答できません（現在約${Math.round(dist)}m離れています）`;
+          }
+        },
+        () => {
+          document.getElementById("status").textContent = "位置情報の許可が必要です。スマホの設定とLINEの位置情報権限を確認してください。";
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    }
+
+    document.getElementById("myForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+
+      const payload = {
+        userId: userProfile.userId,
+        displayName: userProfile.displayName,
+        name: document.getElementById("name").value,
+        comment: document.getElementById("comment").value,
+        lat: currentCoords.lat,
+        lng: currentCoords.lng
+      };
+
+      try {
+        // GASの /exec は302リダイレクトを返すため、Content-Typeはtext/plain（または指定なし）が扱いやすい
+        const res = await fetch(GAS_WEBAPP_URL, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        alert(result.message);
+        if (result.status === "ok") {
+          document.getElementById("myForm").reset();
+        }
+      } catch (err) {
+        alert("通信エラーが発生しました。時間をおいて再度お試しください。");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    function calcDistance(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const toRad = deg => deg * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    main();
+  </script>
+</body>
+</html>

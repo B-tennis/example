@@ -135,9 +135,15 @@
       const hour = String(now.getHours()).padStart(2, '0');
       const minute = String(now.getMinutes()).padStart(2, '0');
       const second = String(now.getSeconds()).padStart(2, '0');
-      document.getElementById('todayDate').value = `${year}/${month}/${day} ${hour}:${minute}:${second}`;
-      document.getElementById('lateDate').value = `${year}-${month}-${day}`;
-      document.getElementById('absentDate').value = `${year}-${month}-${day}`;
+      const todayDateEl = document.getElemntById('todayDate');
+      const lateDateEl = document.getElementById('lateDate');
+      const absentDateEl = document.getElementById('absentDate');
+      const todayStr = `${year}-${month}-${day}`;
+      todayDateEl.value = `${year}/${month}/${day} ${hour}:${minute}:${second}`;
+      lateDateEl.value = todayStr;
+      lateDateEl.min = todayStr;
+      absentDateEl.value = todayStr;
+      absentDateEl.min = todayStr;
     }
 
     function showMenu() {

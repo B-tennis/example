@@ -16,16 +16,17 @@
     <h2 id="status">位置情報を確認しています...</h2>
   </div>
 
-  <form id="attendForm" style="display:none;">
+  <form id="myForm" style="display:none;">
     <p>お名前: <input type="text" id="name" required></p>
     <p>コメント: <input type="text" id="comment"></p>
     <button type="submit" id="submitBtn">送信する</button>
   </form>
 
 
-  <form id="sttendForm" class="p-3 mx-auto" style="display:none;max-width: 520px;">
+  <!-- 出席報告 -->
+  <form id="attendForm" class="p-3 mx-auto" style="display:none;max-width: 520px;">
     <h2>出席報告</h2>
-    <!-- 申請日・欠席日（自動取得・編集不可） -->
+    <!-- 日付表示 -->
     <div class="mb-3">
       <label for="todayDate" class="form-label">日付</label>
       <input
@@ -39,9 +40,40 @@
 
     <button type="submit" class="btn btn-primary w-100">送信</button>    
   </form>
+  
+
+  <!-- 遅刻連絡 -->
+  <form id="lateForm" class="p-3 mx-auto" style="max-width:520px;">
+    <h2>遅刻連絡</h2>
+    <!-- 日付選択 -->
+    <div class="mb-3">
+      <label for="lateDate" class="form-label">日付</label>
+      <input
+        type="date"
+        class="form-control"
+        id="lateDate"
+        name="late-date"
+        required
+      />
+    </div>
+
+    <div class="mb-3">
+      <label for="lateTime" class="from-label" style="max-width:520px;">時間</label>
+      <input
+        type="number"
+        class="form-control"
+        id="lateTime"
+        name="late-time"
+        min="0"
+      />
+    </div>
+
+    <button type="submit" class="btn btn-primary w-100">送信</button>
+  </form>
 
 
-  <form id="absentForm" class="p-3 mx-auto" style="max-width: 520px;">
+  <!-- 欠席連絡 -->
+  <form id="absentForm" class="p-3 mx-auto" style="max-width:520px;">
     <h2>欠席連絡</h2>
     <!-- 日付選択 -->
     <div class="mb-3">

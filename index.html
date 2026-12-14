@@ -22,7 +22,7 @@
       <button type="button" class="btn btn-warning" data-target="lateForm">遅刻連絡</button>
       <button type="button" class="btn btn-secondary" data-target="absentForm">欠席連絡</button>
     </div>
-    <p class="mb-3">※遅刻をした人もコートに着き次第、出席報告をしてください</p>
+    <p class="m-3">※遅刻をした人もコートに着き次第、出席報告をしてください</p>
   </div>
   
   <!-- <form id="myForm" style="display:none;">
@@ -33,7 +33,7 @@
 
 
   <!-- 出席報告 -->
-  <form id="attendForm" class="p-3 mx-auto" style="max-width: 520px;">
+  <form id="attendForm" class="p-3 mx-auto" style="display:none;max-width: 520px;">
     <h2>出席報告</h2>
     <p>遅刻をした際にも必ず回答してください。</p>
     <div class="mb-3">
@@ -55,7 +55,7 @@
   
 
   <!-- 遅刻連絡 -->
-  <form id="lateForm" class="p-3 mx-auto" style="max-width:520px;">
+  <form id="lateForm" class="p-3 mx-auto" style="diplay:none;max-width:520px;">
     <h2>遅刻連絡</h2>
     <!-- 日付選択 -->
     <div class="mb-3">
@@ -120,17 +120,42 @@
   </form>
 
   <script>
-    // ローカルタイムゾーン基準で今日の日付を YYYY-MM-DD 形式にする
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const hour = String(now.getHours()).padStart(2, '0');
-    const minute = String(now.getMinutes()).padStart(2, '0');
-    const second = String(now.getSeconds()).padStart(2, '0');
-    document.getElementById('todayDate').value = `${year}/${month}/${day} ${hour}:${minute}:${second}`;
-    document.getElementById('lateDate').value = `${year}-${month}-${day}`;
-    document.getElementById('absentDate').value = `${year}-${month}-${day}`;
+    const menu = document.getElementById("menuScreen");
+    const forms = document.querySelectorAll("form[id]");
+
+    function showForm(targetId) {
+      menu.style.display = "none";
+      forms.forEach((form) => {
+        form.style.display = form.id === targetId ? "block" : "none";
+      });
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      const hour = String(now.getHours()).padStart(2, '0');
+      const minute = String(now.getMinutes()).padStart(2, '0');
+      const second = String(now.getSeconds()).padStart(2, '0');
+      document.getElementById('todayDate').value = `${year}/${month}/${day} ${hour}:${minute}:${second}`;
+      document.getElementById('lateDate').value = `${year}-${month}-${day}`;
+      document.getElementById('absentDate').value = `${year}-${month}-${day}`;
+    }
+
+    function showMenu() {
+      forms.forEach((form) => {
+        form.style.display = "none";
+      });
+      menu.style.display = "block";
+    }
+
+    document.querySelectorAll("[data-target]").forEach((button) => {
+      button.addEventListener("click", () => {
+        showForm(button.dataset.target);
+      });
+    });
+
+    document.querySelectorAll(".back-btn").forEach((button) => {
+      button.addEventListener("click", showMenu);
+    });
   </script>
   <script 
     src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" 

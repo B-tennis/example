@@ -57,6 +57,34 @@
     </div>
   </form>
 
+  <form style="max-width: 520px;">
+    <!-- 日付選択 -->
+    <div class="mb-3">
+      <label for="eventDate" class="form-label">希望日</label>
+      <input
+        type="date"
+        class="form-control"
+        id="eventDate"
+        name="event_date"
+      />
+    </div>
+  
+    <!-- コメント入力欄 -->
+    <div class="mb-3">
+      <label for="commentInput" class="form-label">コメント</label>
+      <textarea
+        class="form-control"
+        id="commentInput"
+        name="comment"
+        rows="3"
+        placeholder="連絡事項やご希望があれば入力してください"
+      ></textarea>
+    </div>
+  
+    <!-- 送信ボタン -->
+    <button type="submit" class="btn btn-primary">送信する</button>
+  </form>
+
   
   <script 
     src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" 

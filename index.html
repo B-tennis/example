@@ -61,7 +61,7 @@
     </div>
 
     <div class="mb-3">
-      <label for="lateTime" class="from-label" style="display:none;max-width:520px;">時間</label>
+      <label for="lateTime" class="from-label">時間</label>
       <input
         type="number"
         class="form-control"
@@ -121,6 +121,7 @@
     const second = String(now.getSeconds()).padStart(2, '0');
     document.getElementById('todayDate').value = `${year}/${month}/${day} ${hour}:${minute}:${second}`;
     document.getElementById('lateDate').value = `${year}-${month}-${day}`;
+    document.getElementById('absentDate').value = `${year}-${month}-${day}`;
   </script>
   <script 
     src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" 

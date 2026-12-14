@@ -36,6 +36,26 @@
     </div>
   </div>
 
+  <form action="/subscribe" method="post">
+    <div class="row g-2 align-items-end">
+      <!-- スマホで全幅、md（768px）以上で可変幅 -->
+      <div class="col-12 col-md">
+        <label for="notifyEmail" class="form-label">通知先メール</label>
+        <input
+          type="email"
+          class="form-control"
+          id="notifyEmail"
+          name="email"
+          placeholder="name@example.com"
+          required
+        />
+      </div>
+      <!-- 内容に応じた幅のボタン列 -->
+      <div class="col-12 col-md-auto">
+        <button type="submit" class="btn btn-success w-100">登録</button>
+      </div>
+    </div>
+  </form>
 
   
   <script 

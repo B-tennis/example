@@ -39,14 +39,14 @@
     </div>
 
     <div class="d-flex gap-2">
-      <button type="button" class="btn btn-outline-primary back-btn w-50">戻る</button>
+      <button type="button" class="btn btn-outline-primary back-btn flex-fill">戻る</button>
       <button type="submit" class="btn btn-primary w-50">送信</button>
     </div>
   </form>
   
 
   <!-- 遅刻連絡 -->
-  <form id="lateForm" class="p-3 mx-auto" style="display:none;max-width:520px;">
+  <form id="lateForm" class="p-3 mx-auto" style="max-width:520px;">
     <h2>遅刻連絡</h2>
     <!-- 日付選択 -->
     <div class="mb-3">
@@ -72,8 +72,8 @@
     </div>
 
     <div class="d-flex gap-2">
-      <button type="button" class="btn btn-outline-primary back-btn">戻る</button>
-      <button type="submit" class="btn btn-primary">送信</button>
+      <button type="button" class="btn btn-outline-primary back-btn flex-fill">戻る</button>
+      <button type="submit" class="btn btn-primary w-50">送信</button>
     </div>
   </form>
 
@@ -105,8 +105,8 @@
     </div>
   
     <div class="d-flex gap-2">
-      <button type="button" class="btn btn-outline-primary back-btn">戻る</button>
-      <button type="submit" class="btn btn-primary">送信</button>
+      <button type="button" class="btn btn-outline-primary back-btn flex-fill">戻る</button>
+      <button type="submit" class="btn btn-primary w-50">送信</button>
     </div>
   </form>
 
@@ -120,6 +120,7 @@
     const minute = String(now.getMinutes()).padStart(2, '0');
     const second = String(now.getSeconds()).padStart(2, '0');
     document.getElementById('todayDate').value = `${year}/${month}/${day} ${hour}:${minute}:${second}`;
+    document.getElementById('lateDate').value = `${year}-${month}-${day}`;
   </script>
   <script 
     src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" 

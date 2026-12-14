@@ -16,14 +16,14 @@
     <h2 id="status">位置情報を確認しています...</h2>
   </div>
 
-  <form id="myForm" style="display:none;">
+  <form id="attendForm" style="display:none;">
     <p>お名前: <input type="text" id="name" required></p>
     <p>コメント: <input type="text" id="comment"></p>
     <button type="submit" id="submitBtn">送信する</button>
   </form>
 
 
-  <form class="p-3 mx-auto" style="max-width: 520px;">
+  <form id="sttendForm" class="p-3 mx-auto" style="display:none;max-width: 520px;">
     <h2>出席報告</h2>
     <!-- 申請日・欠席日（自動取得・編集不可） -->
     <div class="mb-3">
@@ -41,7 +41,7 @@
   </form>
 
 
-  <form class="p-3 mx-auto" style="max-width: 520px;">
+  <form id="absentForm" class="p-3 mx-auto" style="max-width: 520px;">
     <h2>欠席連絡</h2>
     <!-- 日付選択 -->
     <div class="mb-3">

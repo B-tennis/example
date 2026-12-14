@@ -57,7 +57,7 @@
   <!-- 遅刻連絡 -->
   <form id="lateForm" class="p-3 mx-auto" style="display:none;max-width:520px;">
     <h2>遅刻連絡</h2>
-    <!-- 日付選択 -->
+
     <div class="mb-3">
       <label for="lateDate" class="form-label">日付</label>
       <input
@@ -135,7 +135,7 @@
       const hour = String(now.getHours()).padStart(2, '0');
       const minute = String(now.getMinutes()).padStart(2, '0');
       const second = String(now.getSeconds()).padStart(2, '0');
-      const todayDateEl = document.getElemntById('todayDate');
+      const todayDateEl = document.getElementById('todayDate');
       const lateDateEl = document.getElementById('lateDate');
       const absentDateEl = document.getElementById('absentDate');
       const todayStr = `${year}-${month}-${day}`;

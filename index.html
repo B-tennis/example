@@ -24,7 +24,7 @@
 
 
   <!-- 出席報告 -->
-  <form id="attendForm" class="p-3 mx-auto" style="display:none;max-width: 520px;">
+  <form id="attendForm" class="p-3 mx-auto" style="max-width: 520px;">
     <h2>出席報告</h2>
     <!-- 日付表示 -->
     <div class="mb-3">
@@ -38,12 +38,15 @@
       />
     </div>
 
-    <button type="submit" class="btn btn-primary w-100">送信</button>    
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary w-100">送信</button>
+      <button type="button" class="btn btn-outline-primary back-btn">戻る</button>
+    </div>
   </form>
   
 
   <!-- 遅刻連絡 -->
-  <form id="lateForm" class="p-3 mx-auto" style="max-width:520px;">
+  <form id="lateForm" class="p-3 mx-auto" style="display:none;max-width:520px;">
     <h2>遅刻連絡</h2>
     <!-- 日付選択 -->
     <div class="mb-3">
@@ -68,14 +71,17 @@
       />
     </div>
 
-    <button type="submit" class="btn btn-primary w-100">送信</button>
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary w-100">送信</button>
+      <button type="button" class="btn btn-outline-primary back-btn">戻る</button>
+    </div>
   </form>
 
 
   <!-- 欠席連絡 -->
   <form id="absentForm" class="p-3 mx-auto" style="display:none;max-width:520px;">
     <h2>欠席連絡</h2>
-    <!-- 日付選択 -->
+
     <div class="mb-3">
       <label for="absentDate" class="form-label">欠席日</label>
       <input
@@ -87,7 +93,6 @@
       />
     </div>
   
-    <!-- コメント入力欄 -->
     <div class="mb-3">
       <label for="commentInput" class="form-label">コメント</label>
       <textarea
@@ -99,8 +104,10 @@
       ></textarea>
     </div>
   
-    <!-- 送信ボタン（親のp-3の内側で100%幅になる） -->
-    <button type="submit" class="btn btn-primary w-100">送信</button>
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary w-100">送信</button>
+      <button type="button" class="btn btn-outline-primary back-btn">戻る</button>
+    </div>
   </form>
 
   <script>

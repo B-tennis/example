@@ -107,9 +107,20 @@
 
     let currentCoords = null;
     let userProfile = {};
+    let isLeader = false;
 
-    const menu = document.getElementById("menu");
-    const forms = document.querySelectorAll("form[id]");
+    async function checkIsLeaderFromGas(userId) {
+      if (!userId) return false;
+      try {
+        const url = `${GAS_WEBAPP_URL}?action=checkLeader&userId=${encodeURIComponent(userId)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        return data.status === "ok" && Boolean(data.isLeader);
+      } catch (err) {
+        console.warn("代表者判定の取得に失敗:", err);
+        return false;
+      }
+    }
 
     // 1. LIFF初期化・ログイン処理
     async function main() {
@@ -120,13 +131,24 @@
           return;
         }
         userProfile = await liff.getProfile();
-        document.getElementById("liffStatus").textContent = `ログイン中: ${userProfile.displayName}`;
+        isLeader = await checkIsLeaderFromGas(userProfile.userId);
+
+        document.getElementById("liffStatus").textContent =
+          `ログイン中: ${userProfile.displayName}${isLeader ? "（代表者）" : ""}`;
+
+        const leaderBtn = document.getElementById("leaderBtn");
+        if (isLeader) {
+          leaderBtn.style.display = "block";
+        } else if (leaderBtn) {
+          leaderBtn.remove();
+        }
+
         menu.style.display = "block";
       } catch (err) {
         document.getElementById("liffStatus").textContent = "LINEログインに失敗しました。再読み込みしてください。";
       }
     }
-
+    
     // 2. フォーム切り替え処理
     function showForm(targetId) {
       menu.style.display = "none";

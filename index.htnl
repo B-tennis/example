@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>B類テニス部 連絡フォーム</title>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <link 
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" 
+    rel="stylesheet" 
+    integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" 
+    crossorigin="anonymous"
+  />
+</head>
+<body>
+  <div class="mx-auto px-3 pt-3" style="max-width:520px">
+    <h2>B類テニス部 連絡フォーム</h2>
+    <p id="liffStatus" class="text-muted small">LINEログインを確認中...</p>
+  </div>
+
+  <!-- メニュー（ログイン完了後に表示） -->
+  <div id="menu" class="p-4 mx-auto" style="display:none; max-width:520px;">
+    <p class="mb-3">連絡内容を選択してください：</p>
+    <div class="d-grid gap-3">
+      <button type="button" class="btn btn-primary btn-lg py-3" data-target="attendForm">出席報告</button>
+      <button type="button" class="btn btn-warning btn-lg py-3" data-target="lateForm">遅刻連絡</button>
+      <button type="button" class="btn btn-secondary btn-lg py-3" data-target="absentForm">欠席連絡</button>
+    </div>
+    <p class="my-3 small text-muted">※遅刻をした人もコートに着き次第、出席報告をしてください</p>
+  </div>
+
+  <!-- 出席報告 -->
+  <form id="attendForm" class="p-3 mx-auto" style="display:none; max-width: 520px;">
+    <h3>出席報告</h3>
+    <p class="mb-3 small">遅刻をした際にも必ず回答してください。</p>
+
+    <!-- 位置情報ステータス表示エリア -->
+    <div id="locationStatus" class="alert alert-info py-2">
+      位置情報を確認しています...
+    </div>
+
+    <!-- エリア内確認後に表示する入力欄 -->
+    <div id="attendFields" style="display:none;">
+      <div class="mb-3">
+        <label for="todayDate" class="form-label">日時</label>
+        <input type="text" class="form-control bg-light" id="todayDate" readonly />
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-3">
+      <button type="button" class="btn btn-outline-primary back-btn flex-fill">戻る</button>
+      <button type="submit" id="attendSubmitBtn" class="btn btn-primary w-50" disabled>送信</button>
+    </div>
+  </form>
+
+  <!-- 遅刻連絡 -->
+  <form id="lateForm" class="p-3 mx-auto" style="display:none; max-width:520px;">
+    <h3>遅刻連絡</h3>
+    <p class="mb-3 small">当日の18:00までに連絡をしてください。</p>
+
+    <div class="mb-3">
+      <label for="lateDate" class="form-label">日付</label>
+      <input type="date" class="form-control" id="lateDate" required />
+    </div>
+
+    <div class="mb-3">
+      <label for="lateTime" class="form-label">時間（分）</label>
+      <div class="input-group">
+        <input type="number" class="form-control" id="lateTime" min="0" max="100" required />
+        <span class="input-group-text">分遅れます</span>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-outline-primary back-btn flex-fill">戻る</button>
+      <button type="submit" class="btn btn-primary w-50">送信</button>
+    </div>
+  </form>
+
+  <!-- 欠席連絡 -->
+  <form id="absentForm" class="p-3 mx-auto" style="display:none; max-width:520px;">
+    <h3>欠席連絡</h3>
+    <p class="mb-3 small">当日の18:00までに連絡をしてください。</p>
+
+    <div class="mb-3">
+      <label for="absentDate" class="form-label">欠席日</label>
+      <input type="date" class="form-control" id="absentDate" required />
+    </div>
+
+    <div class="mb-3">
+      <label for="commentInput" class="form-label">コメント</label>
+      <textarea class="form-control" id="commentInput" rows="3" placeholder="欠席理由等"></textarea>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-outline-primary back-btn flex-fill">戻る</button>
+      <button type="submit" class="btn btn-primary w-50">送信</button>
+    </div>
+  </form>
+
+  <script>
+    const LIFF_ID = "2013155383-fIHYENdk";
+    const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQhoBG2BMcip3wlyIIRSgItUT-P9bjQkLqyFCdmOJrbk_QF6tMfCBsYiaBW0iAbBq9/exec";
+    const TARGET_LAT = 35.612374;
+    const TARGET_LNG = 139.384704;
+    const ALLOWED_RADIUS_M = 200;
+
+    let currentCoords = null;
+    let userProfile = {};
+
+    const menu = document.getElementById("menu");
+    const forms = document.querySelectorAll("form[id]");
+
+    // 1. LIFF初期化・ログイン処理
+    async function main() {
+      try {
+        await liff.init({ liffId: LIFF_ID });
+        if (!liff.isLoggedIn()) {
+          liff.login();
+          return;
+        }
+        userProfile = await liff.getProfile();
+        document.getElementById("liffStatus").textContent = `ログイン中: ${userProfile.displayName}`;
+        menu.style.display = "block";
+      } catch (err) {
+        document.getElementById("liffStatus").textContent = "LINEログインに失敗しました。再読み込みしてください。";
+      }
+    }
+
+    // 2. フォーム切り替え処理
+    function showForm(targetId) {
+      menu.style.display = "none";
+      forms.forEach((form) => {
+        form.style.display = form.id === targetId ? "block" : "none";
+      });
+
+      // 日時の初期値セット
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      const hour = String(now.getHours()).padStart(2, '0');
+      const minute = String(now.getMinutes()).padStart(2, '0');
+      const second = String(now.getSeconds()).padStart(2, '0');
+      const todayStr = `${year}-${month}-${day}`;
+
+      document.getElementById('todayDate').value = `${year}/${month}/${day} ${hour}:${minute}:${second}`;
+      
+      const lateDateEl = document.getElementById('lateDate');
+      lateDateEl.value = todayStr;
+      lateDateEl.min = todayStr;
+
+      const absentDateEl = document.getElementById('absentDate');
+      absentDateEl.value = todayStr;
+      absentDateEl.min = todayStr;
+
+      // 「出席報告」を開いた時だけ位置情報をチェック
+      if (targetId === "attendForm") {
+        checkLocation();
+      }
+    }
+
+    function showMenu() {
+      forms.forEach((form) => {
+        form.style.display = "none";
+      });
+      menu.style.display = "block";
+    }
+
+    document.querySelectorAll("[data-target]").forEach((button) => {
+      button.addEventListener("click", () => showForm(button.dataset.target));
+    });
+
+    document.querySelectorAll(".back-btn").forEach((button) => {
+      button.addEventListener("click", showMenu);
+    });
+
+    // 3. 位置情報チェック（出席報告用）
+    function checkLocation() {
+      const statusEl = document.getElementById("locationStatus");
+      const fieldsEl = document.getElementById("attendFields");
+      const submitBtn = document.getElementById("attendSubmitBtn");
+
+      statusEl.className = "alert alert-info py-2";
+      statusEl.textContent = "位置情報を確認しています...";
+      fieldsEl.style.display = "none";
+      submitBtn.disabled = true;
+      currentCoords = null;
+
+      if (!navigator.geolocation) {
+        statusEl.className = "alert alert-danger py-2";
+        statusEl.textContent = "この端末では位置情報を取得できません。";
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const dist = calcDistance(TARGET_LAT, TARGET_LNG, lat, lng);
+
+          if (dist <= ALLOWED_RADIUS_M) {
+            currentCoords = { lat, lng };
+            statusEl.className = "alert alert-success py-2";
+            statusEl.textContent = `エリア内を確認しました（目的地まで約${Math.round(dist)}m）`;
+            fieldsEl.style.display = "block";
+            submitBtn.disabled = false;
+          } else {
+            statusEl.className = "alert alert-warning py-2";
+            statusEl.textContent = `指定エリア外のため回答できません（現在約${Math.round(dist)}m離れています）`;
+          }
+        },
+        () => {
+          statusEl.className = "alert alert-danger py-2";
+          statusEl.textContent = "位置情報の許可が必要です。スマホの設定とLINEの位置情報権限を確認してください。";
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    }
+
+    // 4. GASへの送信共通処理
+    async function sendToGas(payload, formEl) {
+      const btn = formEl.querySelector('button[type="submit"]');
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "送信中...";
+
+      try {
+        const res = await fetch(GAS_WEBAPP_URL, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        alert(result.message);
+        if (result.status === "ok") {
+          formEl.reset();
+          showMenu();
+        }
+      } catch (err) {
+        alert("通信エラーが発生しました。時間をおいて再度お試しください。");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }
+
+    // 出席フォーム送信
+    document.getElementById("attendForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!currentCoords) return;
+      sendToGas({
+        type: "attend",
+        userId: userProfile.userId,
+        displayName: userProfile.displayName,
+        recordDate: document.getElementById("todayDate").value,
+        lat: currentCoords.lat,
+        lng: currentCoords.lng
+      }, e.target);
+    });
+
+    // 遅刻フォーム送信
+    document.getElementById("lateForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendToGas({
+        type: "late",
+        userId: userProfile.userId,
+        displayName: userProfile.displayName,
+        lateDate: document.getElementById("lateDate").value,
+        lateTime: document.getElementById("lateTime").value
+      }, e.target);
+    });
+
+    // 欠席フォーム送信
+    document.getElementById("absentForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendToGas({
+        type: "absent",
+        userId: userProfile.userId,
+        displayName: userProfile.displayName,
+        absentDate: document.getElementById("absentDate").value,
+        comment: document.getElementById("commentInput").value
+      }, e.target);
+    });
+
+    // 2点間の距離計算（メートル）
+    function calcDistance(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const toRad = deg => deg * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    main();
+  </script>
+  <script 
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" 
+    integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" 
+    crossorigin="anonymous"
+  ></script>
+</body>
+</html>

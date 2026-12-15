@@ -71,6 +71,16 @@
 
     <div class="mb-3">
       <label for="lateTime" class="form-label">時間（分）</label>
+      <!-- <input
+        type="number"
+        class="form-control"
+        id="lateTime"
+        name="late-time"
+        min="0"
+        max="100"
+      />
+    </div> -->
+    <div class="input-group">
       <input
         type="number"
         class="form-control"
@@ -79,8 +89,9 @@
         min="0"
         max="100"
       />
+      <span class="input-group-text">分遅れます。</span>
     </div>
-    <p class="text-end">分遅れます。</p>
+    <!-- <p class="text-end">分遅れます。</p> -->
 
     <div class="d-flex gap-2">
       <button type="button" class="btn btn-outline-primary back-btn flex-fill">戻る</button>

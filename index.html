@@ -25,6 +25,15 @@
       <button type="button" class="btn btn-primary btn-lg py-3" data-target="attendForm">出席報告</button>
       <button type="button" class="btn btn-warning btn-lg py-3" data-target="lateForm">遅刻連絡</button>
       <button type="button" class="btn btn-secondary btn-lg py-3" data-target="absentForm">欠席連絡</button>
+      <button
+        type="button"
+        id="leaderBtn"
+        class="btn btn-dark btn-lg py-3"
+        data-target="leaderView"
+        style="display:none;"
+      >
+        当日出欠・無断欠席確認
+      </button>
     </div>
     <p class="my-3 small text-muted">※遅刻をした人もコートに着き次第、出席報告をしてください</p>
   </div>
@@ -34,12 +43,10 @@
     <h3>出席報告</h3>
     <p class="mb-3 small">遅刻をした際にも必ず回答してください。</p>
 
-    <!-- 位置情報ステータス表示エリア -->
     <div id="locationStatus" class="alert alert-info py-2">
       位置情報を確認しています...
     </div>
 
-    <!-- エリア内確認後に表示する入力欄 -->
     <div id="attendFields" style="display:none;">
       <div class="mb-3">
         <label for="todayDate" class="form-label">日時</label>
@@ -98,6 +105,66 @@
     </div>
   </form>
 
+  <!-- 代表者専用：当日出欠・無断欠席確認画面 -->
+  <div id="leaderView" class="p-3 mx-auto" style="display:none; max-width:520px;">
+    <h3>当日出欠・無断欠席確認</h3>
+    <p class="mb-2 small text-muted">基準時刻：18:30</p>
+
+    <div class="d-flex gap-2 mb-3">
+      <input type="date" class="form-control" id="summaryDate" />
+      <button type="button" id="reloadSummaryBtn" class="btn btn-outline-dark text-nowrap">再読込</button>
+    </div>
+
+    <div id="summaryStatus" class="alert alert-info py-2">
+      データを読み込んでいます...
+    </div>
+
+    <div id="summaryCounts" class="row g-2 mb-3 text-center" style="display:none;">
+      <div class="col-4">
+        <div class="border rounded p-2 bg-danger-subtle">
+          <div class="small">無断欠席</div>
+          <div class="fs-5 fw-bold" id="countUnexcusedAbsent">0</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="border rounded p-2 bg-warning-subtle">
+          <div class="small">無断遅刻</div>
+          <div class="fs-5 fw-bold" id="countUnexcusedLate">0</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="border rounded p-2 bg-light">
+          <div class="small">連絡あり遅刻</div>
+          <div class="fs-5 fw-bold" id="countExcusedLate">0</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="border rounded p-2 bg-primary-subtle">
+          <div class="small">出席</div>
+          <div class="fs-5 fw-bold" id="countAttend">0</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="border rounded p-2 bg-secondary-subtle">
+          <div class="small">連絡あり欠席</div>
+          <div class="fs-5 fw-bold" id="countExcusedAbsent">0</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="border rounded p-2 bg-info-subtle">
+          <div class="small">遅刻連絡のみ</div>
+          <div class="fs-5 fw-bold" id="countLateOnly">0</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="summaryList" class="d-flex flex-column gap-2 mb-3"></div>
+
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-outline-primary back-btn w-100">メニューへ戻る</button>
+    </div>
+  </div>
+
   <script>
     const LIFF_ID = "2013155383-fIHYENdk";
     const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQhoBG2BMcip3wlyIIRSgItUT-P9bjQkLqyFCdmOJrbk_QF6tMfCBsYiaBW0iAbBq9/exec";
@@ -108,6 +175,26 @@
     let currentCoords = null;
     let userProfile = {};
     let isLeader = false;
+
+    const menu = document.getElementById("menu");
+    const panels = document.querySelectorAll("form[id], #leaderView");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getTodayDateString() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
 
     async function checkIsLeaderFromGas(userId) {
       if (!userId) return false;
@@ -124,39 +211,49 @@
 
     // 1. LIFF初期化・ログイン処理
     async function main() {
+      const statusEl = document.getElementById("liffStatus");
       try {
         await liff.init({ liffId: LIFF_ID });
         if (!liff.isLoggedIn()) {
-          liff.login();
+          liff.login({ redirectUri: window.location.href });
           return;
         }
         userProfile = await liff.getProfile();
         isLeader = await checkIsLeaderFromGas(userProfile.userId);
 
-        document.getElementById("liffStatus").textContent =
+        statusEl.textContent =
           `ログイン中: ${userProfile.displayName}${isLeader ? "（代表者）" : ""}`;
 
         const leaderBtn = document.getElementById("leaderBtn");
-        if (isLeader) {
-          leaderBtn.style.display = "block";
-        } else if (leaderBtn) {
-          leaderBtn.remove();
+        if (leaderBtn) {
+          if (isLeader) {
+            leaderBtn.style.display = "block";
+          } else {
+            leaderBtn.remove();
+          }
         }
 
         menu.style.display = "block";
       } catch (err) {
-        document.getElementById("liffStatus").textContent = "LINEログインに失敗しました。再読み込みしてください。";
+        console.error("LIFF初期化/ログインエラー:", err);
+        const detail = err && err.message ? ` (${err.message})` : "";
+        statusEl.textContent = `LINEログインに失敗しました${detail}。再読み込みしてください。`;
       }
     }
-    
-    // 2. フォーム切り替え処理
-    function showForm(targetId) {
+
+    // 2. フォーム・画面切り替え処理
+    function showPanel(targetId) {
+      if (targetId === "leaderView" && !isLeader) {
+        alert("この画面は代表者のみ閲覧できます。");
+        showMenu();
+        return;
+      }
+
       menu.style.display = "none";
-      forms.forEach((form) => {
-        form.style.display = form.id === targetId ? "block" : "none";
+      panels.forEach((panel) => {
+        panel.style.display = panel.id === targetId ? "block" : "none";
       });
 
-      // 日時の初期値セット
       const now = new Date();
       const year = now.getFullYear();
       const month = String(now.getMonth() + 1).padStart(2, '0');
@@ -167,7 +264,7 @@
       const todayStr = `${year}-${month}-${day}`;
 
       document.getElementById('todayDate').value = `${year}/${month}/${day} ${hour}:${minute}:${second}`;
-      
+
       const lateDateEl = document.getElementById('lateDate');
       lateDateEl.value = todayStr;
       lateDateEl.min = todayStr;
@@ -176,21 +273,26 @@
       absentDateEl.value = todayStr;
       absentDateEl.min = todayStr;
 
-      // 「出席報告」を開いた時だけ位置情報をチェック
       if (targetId === "attendForm") {
         checkLocation();
+      } else if (targetId === "leaderView") {
+        const summaryDateEl = document.getElementById("summaryDate");
+        if (!summaryDateEl.value) {
+          summaryDateEl.value = todayStr;
+        }
+        loadDailySummary(summaryDateEl.value);
       }
     }
 
     function showMenu() {
-      forms.forEach((form) => {
-        form.style.display = "none";
+      panels.forEach((panel) => {
+        panel.style.display = "none";
       });
       menu.style.display = "block";
     }
 
     document.querySelectorAll("[data-target]").forEach((button) => {
-      button.addEventListener("click", () => showForm(button.dataset.target));
+      button.addEventListener("click", () => showPanel(button.dataset.target));
     });
 
     document.querySelectorAll(".back-btn").forEach((button) => {
@@ -306,6 +408,105 @@
         btn.textContent = originalText;
       }
     }
+
+    // 5. 代表者用：当日出欠・無断欠席データの取得と描画
+    async function loadDailySummary(targetDate) {
+      if (!isLeader) return;
+
+      const dateStr = targetDate || getTodayDateString();
+      const statusEl = document.getElementById("summaryStatus");
+      const countsEl = document.getElementById("summaryCounts");
+      const listEl = document.getElementById("summaryList");
+      const reloadBtn = document.getElementById("reloadSummaryBtn");
+
+      statusEl.className = "alert alert-info py-2";
+      statusEl.textContent = `${dateStr} の出欠データを集計中...`;
+      countsEl.style.display = "none";
+      listEl.innerHTML = "";
+      reloadBtn.disabled = true;
+
+      try {
+        const url = `${GAS_WEBAPP_URL}?action=dailySummary&date=${encodeURIComponent(dateStr)}&userId=${encodeURIComponent(userProfile.userId || "")}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.status !== "ok") {
+          statusEl.className = "alert alert-danger py-2";
+          statusEl.textContent = data.message || "集計データの取得に失敗しました。";
+          return;
+        }
+
+        const c = data.counts || {};
+        document.getElementById("countUnexcusedAbsent").textContent = c["無断欠席"] ?? 0;
+        document.getElementById("countUnexcusedLate").textContent = c["無断遅刻"] ?? 0;
+        document.getElementById("countExcusedLate").textContent = c["連絡あり遅刻"] ?? 0;
+        document.getElementById("countAttend").textContent = c["出席"] ?? 0;
+        document.getElementById("countExcusedAbsent").textContent = c["連絡あり欠席"] ?? 0;
+        document.getElementById("countLateOnly").textContent = c["未着（遅刻連絡あり）"] ?? 0;
+
+        countsEl.style.display = "flex";
+        statusEl.className = "alert alert-success py-2";
+        statusEl.textContent = `${dateStr} の集計結果（対象: ${data.members ? data.members.length : 0}名）`;
+
+        renderSummaryList(data.members || [], listEl);
+      } catch (err) {
+        statusEl.className = "alert alert-danger py-2";
+        statusEl.textContent = "通信エラーにより集計を取得できませんでした。";
+      } finally {
+        reloadBtn.disabled = false;
+      }
+    }
+
+    function getStatusBadgeClass(status) {
+      switch (status) {
+        case "無断欠席":
+          return "bg-danger";
+        case "無断遅刻":
+          return "bg-warning text-dark";
+        case "未着（遅刻連絡あり）":
+          return "bg-info text-dark";
+        case "連絡あり遅刻":
+          return "bg-primary";
+        case "連絡あり欠席":
+          return "bg-secondary";
+        case "出席":
+        default:
+          return "bg-success";
+      }
+    }
+
+    function renderSummaryList(members, listEl) {
+      if (members.length === 0) {
+        listEl.innerHTML = `<div class="text-muted small">部員名簿にデータがありません。</div>`;
+        return;
+      }
+
+      listEl.innerHTML = members.map((m) => {
+        const badgeClass = getStatusBadgeClass(m.status);
+        const details = [];
+        if (m.recordDate) details.push(`出席: ${escapeHtml(m.recordDate)}`);
+        if (m.lateTime !== "" && m.lateTime !== undefined) details.push(`遅刻連絡: ${escapeHtml(String(m.lateTime))}分`);
+        if (m.comment) details.push(`理由: ${escapeHtml(m.comment)}`);
+
+        return `
+          <div class="border rounded p-2">
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="fw-bold">${escapeHtml(m.name || m.displayName || "名称未設定")}</span>
+              <span class="badge ${badgeClass}">${escapeHtml(m.status)}</span>
+            </div>
+            ${details.length > 0 ? `<div class="small text-muted mt-1">${details.join(" / ")}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("reloadSummaryBtn").addEventListener("click", () => {
+      loadDailySummary(document.getElementById("summaryDate").value);
+    });
+
+    document.getElementById("summaryDate").addEventListener("change", (e) => {
+      loadDailySummary(e.target.value);
+    });
 
     // 出席フォーム送信
     document.getElementById("attendForm").addEventListener("submit", (e) => {

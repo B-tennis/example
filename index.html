@@ -99,12 +99,11 @@
   </form>
 
   <script>
-    const LIFF_ID = "2013155383-fIHYENdk";
+    const LIFF_ID = "2013155383-MBThkcMY";
     const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwQhoBG2BMcip3wlyIIRSgItUT-P9bjQkLqyFCdmOJrbk_QF6tMfCBsYiaBW0iAbBq9/exec";
     const TARGET_LAT = 35.616637;
     const TARGET_LNG = 139.378261;
-    const ALLOWED_RADIUS_M = 200;
-    // 35.622840, 139.386036
+    const ALLOWED_RADIUS_M = 100;
 
     let currentCoords = null;
     let userProfile = {};
@@ -219,6 +218,36 @@
       );
     }
 
+    // 送信完了メッセージ文面を組み立てる
+    function buildCompletionMessage(payload) {
+      const name = payload.displayName || "部員";
+      if (payload.type === "attend") {
+        return `【出席報告完了】\n名前: ${name}\n日時: ${payload.recordDate}`;
+      }
+      if (payload.type === "late") {
+        return `【遅刻連絡完了】\n名前: ${name}\n日付: ${payload.lateDate}\n時間: ${payload.lateTime}分遅れます`;
+      }
+      if (payload.type === "absent") {
+        const commentLine = payload.comment ? `\nコメント: ${payload.comment}` : "";
+        return `【欠席連絡完了】\n名前: ${name}\n欠席日: ${payload.absentDate}${commentLine}`;
+      }
+      return `【連絡完了】\n名前: ${name}`;
+    }
+
+    // LINEトークへ完了メッセージを送信
+    async function sendCompletionLineMessage(payload) {
+      if (!liff.isInClient()) {
+        return;
+      }
+      const text = buildCompletionMessage(payload);
+      await liff.sendMessages([
+        {
+          type: "text",
+          text: text
+        }
+      ]);
+    }
+
     // 4. GASへの送信共通処理
     async function sendToGas(payload, formEl) {
       const btn = formEl.querySelector('button[type="submit"]');
@@ -232,10 +261,21 @@
           body: JSON.stringify(payload)
         });
         const result = await res.json();
-        alert(result.message);
         if (result.status === "ok") {
+          try {
+            await sendCompletionLineMessage(payload);
+          } catch (liffErr) {
+            console.warn("LINEメッセージ送信スキップ/失敗:", liffErr);
+          }
           formEl.reset();
+          if (liff.isInClient()) {
+            liff.closeWindow();
+            return;
+          }
+          alert(result.message);
           showMenu();
+        } else {
+          alert(result.message);
         }
       } catch (err) {
         alert("通信エラーが発生しました。時間をおいて再度お試しください。");
